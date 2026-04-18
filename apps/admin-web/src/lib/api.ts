@@ -1,0 +1,88 @@
+"use client";
+
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8000/api/v1";
+
+export type ApiAuthUser = {
+  id: string;
+  full_name: string;
+  email: string;
+  role: "admin" | "user" | "doctor" | "support_member";
+  status: "active" | "pending";
+};
+
+export type ApiTokenResponse = {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  user: ApiAuthUser;
+};
+
+export type ApiCareRequest = {
+  id: string;
+  patient_name: string;
+  care_type: string;
+  offered_budget: number | string;
+  preferred_time: string;
+  duration_hours: number;
+  condition_note: string | null;
+  location_text: string;
+  status: "submitted" | "approved" | "assigned" | "on_the_way" | "arrived" | "in_service" | "completed" | "rejected" | "cancelled";
+  final_price: number | string | null;
+  admin_note: string | null;
+  assignment_id: string | null;
+  patient_visible_status: string;
+  assignment: {
+    id: string;
+    doctor_status: string;
+    helper_status: string;
+    assignment_status: string;
+    admin_note: string | null;
+    doctor: { id: string; full_name: string; role: string };
+    helper: { id: string; full_name: string; role: string };
+  } | null;
+};
+
+export type ApiProvider = {
+  id: string;
+  full_name: string;
+  role: "doctor" | "helper";
+  verification_status: string;
+  availability_status: string;
+};
+
+type RequestOptions = {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  token?: string | null;
+  body?: unknown;
+};
+
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: options.method ?? "GET",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+      },
+      body: options.body ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw new Error("Cannot reach the API server. Start the backend and MongoDB, then try again.");
+  }
+
+  if (!response.ok) {
+    let message = "Request failed";
+    try {
+      const payload = (await response.json()) as { detail?: string };
+      message = payload.detail ?? message;
+    } catch {
+      // keep fallback message
+    }
+    throw new Error(message);
+  }
+
+  return (await response.json()) as T;
+}

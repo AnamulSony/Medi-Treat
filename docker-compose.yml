@@ -1,0 +1,34 @@
+services:
+  api:
+    build:
+      context: ./services/api
+    container_name: medi-treat-api
+    env_file:
+      - ./services/api/.env.example
+    environment:
+      MONGODB_URL: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      mongo:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  mongo:
+    image: mongo:7
+    container_name: medi-treat-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7
+    container_name: medi-treat-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  mongo_data:
