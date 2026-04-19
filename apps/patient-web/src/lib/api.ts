@@ -56,6 +56,24 @@ export type ApiCareRequest = {
   } | null;
 };
 
+export type ApiHomepageHeroMediaItem = {
+  type: "image" | "video";
+  src: string;
+  poster: string | null;
+};
+
+export type ApiHomepageImageSlot = {
+  id: string;
+  src: string;
+};
+
+export type ApiHomepageMedia = {
+  hero_media: ApiHomepageHeroMediaItem[];
+  service_images: ApiHomepageImageSlot[];
+  trust_images: ApiHomepageImageSlot[];
+  updated_at: string;
+};
+
 type RequestOptions = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   token?: string | null;

@@ -1,0 +1,10 @@
+{
+  "name": "medi-treat",
+  "private": true,
+  "scripts": {
+    "dev:admin": "npm --prefix apps/admin-web run dev",
+    "build:admin": "npm --prefix apps/admin-web run build",
+    "dev:patient-web": "npm --prefix apps/patient-web run dev",
+    "build:patient-web": "npm --prefix apps/patient-web run build"
+  }
+}

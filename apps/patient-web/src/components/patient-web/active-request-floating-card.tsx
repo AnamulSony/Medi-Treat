@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Clock3 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -51,41 +51,59 @@ export function ActiveRequestFloatingCard() {
   const isHydrated = useHydrated();
   const { activeRequest, isAuthenticated } = usePatientPortal();
 
-  if (!isHydrated || !isAuthenticated || !activeRequest || activeRequest.status === "completed" || pathname === "/tracking") {
+  if (
+    !isHydrated ||
+    !isAuthenticated ||
+    !activeRequest ||
+    activeRequest.status === "completed" ||
+    pathname === "/tracking"
+  ) {
     return null;
   }
 
   const statusMeta = floatingStatusMeta[activeRequest.status];
+  const isMoving = activeRequest.status === "on_the_way" || activeRequest.status === "in_service";
 
   return (
     <Link
       href="/tracking"
-      className="fixed inset-x-3 bottom-3 z-50 overflow-hidden rounded-[1.35rem] border border-primary/12 bg-white/96 p-4 shadow-[0_24px_70px_-30px_rgba(89,73,181,0.45)] backdrop-blur transition hover:-translate-y-0.5 hover:shadow-[0_28px_80px_-30px_rgba(89,73,181,0.5)] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[360px] sm:rounded-[1.6rem]"
+      className={cn(
+        "fixed inset-x-3 bottom-3 z-50 block overflow-hidden rounded-[1.6rem] sm:bottom-6 sm:left-auto sm:right-6 sm:w-[340px]",
+        "animate-in slide-in-from-bottom-5 fade-in-0 duration-500 fill-mode-forwards",
+        "bg-white/95 backdrop-blur-md",
+        "border border-white/80 shadow-[0_20px_60px_-15px_rgba(89,73,181,0.40),0_0_0_1px_rgba(89,73,181,0.07)]",
+        "transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_28px_72px_-15px_rgba(89,73,181,0.55),0_0_0_1px_rgba(89,73,181,0.12)]",
+        "group",
+      )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary/75">Request progress</p>
-          <p className="mt-2 text-base font-semibold text-[#342d55] sm:text-lg">{statusMeta.label}</p>
-          <p className="mt-2 hidden text-sm leading-6 text-muted-foreground sm:block">{statusMeta.description}</p>
-        </div>
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <ArrowUpRight className="size-4" />
-        </div>
-      </div>
+      {/* Gradient top accent */}
+      <div className="h-[3px] w-full bg-[linear-gradient(90deg,#7a67ec_0%,#9f7aea_50%,#5e49db_100%)]" />
 
-      <div className="mt-3 flex items-center justify-between gap-3 text-sm sm:mt-4">
-        <span className="truncate font-medium text-[#342d55]">{activeRequest.careType}</span>
-        <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-          <Clock3 className="size-4" />
-          Track status
-        </span>
-      </div>
+      <div className="p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="relative flex size-2.5 shrink-0">
+              <span className={cn("absolute inline-flex h-full w-full animate-ping rounded-full opacity-70", isMoving ? "bg-emerald-400" : "bg-primary/60")} />
+              <span className={cn("relative inline-flex size-2.5 rounded-full", isMoving ? "bg-emerald-500" : "bg-primary")} />
+            </span>
+            <p className="text-base font-semibold text-[#342d55]">{statusMeta.label}</p>
+          </div>
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-all duration-200 group-hover:bg-primary group-hover:text-white">
+            <ArrowUpRight className="size-4" />
+          </div>
+        </div>
 
-      <div className="mt-3 h-2 rounded-full bg-primary/10">
-        <div
-          className={cn("h-full rounded-full bg-[linear-gradient(90deg,#7a67ec_0%,#5e49db_100%)] transition-all duration-500")}
-          style={{ width: `${statusMeta.progress}%` }}
-        />
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <span className="truncate text-sm text-muted-foreground">{activeRequest.careType}</span>
+          <span className="shrink-0 text-xs font-bold text-primary">{statusMeta.progress}%</span>
+        </div>
+
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-primary/10">
+          <div
+            className="h-full rounded-full bg-[linear-gradient(90deg,#7a67ec_0%,#9f7aea_50%,#5e49db_100%)] transition-all duration-700 ease-out"
+            style={{ width: `${statusMeta.progress}%` }}
+          />
+        </div>
       </div>
     </Link>
   );

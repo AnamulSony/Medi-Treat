@@ -8,7 +8,6 @@ import {
   Bell,
   CalendarClock,
   CheckCheck,
-  ClipboardPlus,
   Clock3,
   LogOut,
   MapPin,
@@ -17,6 +16,7 @@ import {
   MoveRight,
   Phone,
   Plus,
+  RefreshCw,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -408,62 +408,25 @@ export function RequestPageView() {
 
   if (!isHydrated || !isAuthenticated) {
     return (
-      <div className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
+      <div className="mx-auto max-w-md">
         <Card className="rounded-[2rem] border-white/70 bg-white/92 shadow-[0_28px_90px_-52px_rgba(89,73,181,0.55)]">
-          <CardHeader className="px-6 pt-6">
-            <Badge className="w-fit bg-primary/12 text-primary hover:bg-primary/12">Authentication required</Badge>
-            <CardTitle className="mt-3 text-3xl font-semibold">Sign in before creating a care request</CardTitle>
-            <p className="text-sm leading-6 text-muted-foreground">
-              We protect patient information and request history by requiring a signed-in account before any request can
-              be submitted.
+          <CardHeader className="px-7 pt-7">
+            <CardTitle className="text-2xl font-semibold">Sign in to continue</CardTitle>
+            <p className="mt-2 text-sm text-muted-foreground">
+              A patient account is required to submit and manage care requests.
             </p>
           </CardHeader>
-          <CardContent className="space-y-4 px-6 pb-6">
-            <div className="rounded-[1.4rem] bg-secondary p-5">
-              <p className="text-lg font-semibold">Why sign-in is required</p>
-              <div className="mt-4 space-y-3">
-                <div className="flex items-start gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-full bg-white text-primary">
-                    <ShieldCheck className="size-4" />
-                  </div>
-                  <p className="text-sm leading-6 text-muted-foreground">
-                    Patient details and medical requests must stay connected to a verified account.
-                  </p>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="flex size-9 items-center justify-center rounded-full bg-white text-primary">
-                    <ClipboardPlus className="size-4" />
-                  </div>
-                  <p className="text-sm leading-6 text-muted-foreground">
-                    Signing in lets you manage future requests, follow visit updates, and keep your records organized.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button className="h-12 rounded-[1rem] px-5 text-sm font-semibold" onClick={() => openAuthModal("sign_in")}>
-                Sign in
-              </Button>
-              <Button
-                variant="secondary"
-                className="h-12 rounded-[1rem] bg-secondary px-5 text-sm font-semibold text-foreground shadow-none hover:bg-secondary/80"
-                onClick={() => openAuthModal("sign_up")}
-              >
-                Create account
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[2rem] border-white/70 bg-[linear-gradient(160deg,#7b67ed_0%,#6d58e4_52%,#5d48d3_100%)] py-0 text-white shadow-[0_30px_80px_-36px_rgba(89,73,181,0.92)]">
-          <CardContent className="px-6 py-6">
-            <Badge className="bg-white/18 text-white hover:bg-white/18">Patient account benefits</Badge>
-            <h2 className="mt-4 text-3xl font-semibold">Your request history stays secure and accessible.</h2>
-            <p className="mt-4 text-sm leading-7 text-white/78">
-              Once you sign in, you can submit a care request, review updates, and return to your request history from
-              the same account.
-            </p>
+          <CardContent className="flex flex-col gap-3 px-7 pb-7">
+            <Button className="h-12 rounded-[1rem] text-sm font-semibold" onClick={() => openAuthModal("sign_in")}>
+              Sign in
+            </Button>
+            <Button
+              variant="secondary"
+              className="h-12 rounded-[1rem] bg-secondary text-sm font-semibold text-foreground shadow-none hover:bg-secondary/80"
+              onClick={() => openAuthModal("sign_up")}
+            >
+              Create account
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -587,31 +550,58 @@ export function RequestPageView() {
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
+    <div className="mx-auto max-w-2xl">
       <Card className="rounded-[2rem] border-white/70 bg-white/92 shadow-[0_28px_90px_-52px_rgba(89,73,181,0.55)]">
-        <CardHeader className="px-6 pt-6">
-          <Badge className="w-fit bg-primary/12 text-primary hover:bg-primary/12">
-            Step {effectiveStep + 1} of {requestSteps.length}
-          </Badge>
-          <CardTitle className="mt-3 text-3xl font-semibold">Request care at home</CardTitle>
-        </CardHeader>
-        <CardContent className="px-6 pb-6">
-          <div className="mb-6 grid gap-3 md:grid-cols-3">
-            {requestSteps.map((step, index) => (
-              <RequestFlowStep
-                key={step.title}
-                index={index}
-                currentStep={effectiveStep}
-                title={step.title}
-                description={step.description}
-              />
-            ))}
+        <CardHeader className="px-7 pt-7 pb-0">
+          {/* Horizontal stepper */}
+          <div className="flex items-center">
+            {requestSteps.flatMap((step, index) => {
+              const done = index < effectiveStep;
+              const active = index === effectiveStep;
+              const items = [
+                <div key={step.title} className="flex shrink-0 items-center gap-2.5">
+                  <div className="relative">
+                    {active && <span className="absolute inset-0 animate-ping rounded-full bg-primary/25" />}
+                    <div className={cn(
+                      "relative flex size-8 items-center justify-center rounded-full text-xs font-semibold transition-all duration-300",
+                      done ? "bg-primary text-white" :
+                      active ? "bg-primary text-white ring-4 ring-primary/20" :
+                      "bg-secondary text-muted-foreground",
+                    )}>
+                      {done ? <CheckCheck className="size-3.5" /> : index + 1}
+                    </div>
+                  </div>
+                  <span className={cn(
+                    "hidden text-sm font-medium sm:block transition-colors duration-300",
+                    active ? "text-primary" : done ? "text-foreground" : "text-muted-foreground",
+                  )}>
+                    {step.title}
+                  </span>
+                </div>,
+              ];
+              if (index < requestSteps.length - 1) {
+                items.push(
+                  <div key={`line-${index}`} className={cn("mx-4 h-px flex-1 transition-all duration-500", done ? "bg-primary" : "bg-border")} />,
+                );
+              }
+              return items;
+            })}
           </div>
+          {/* Progress bar */}
+          <div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-secondary">
+            <div
+              className="h-full rounded-full bg-[linear-gradient(90deg,#7b67ed_0%,#5d48d3_100%)] transition-all duration-500 ease-out"
+              style={{ width: `${((effectiveStep + 1) / requestSteps.length) * 100}%` }}
+            />
+          </div>
+        </CardHeader>
 
+        <CardContent className="px-7 pb-7 pt-6">
           <form className="space-y-5" onSubmit={handleSubmit}>
-            {effectiveStep === 0 ? (
-              <div className="space-y-5">
-                <div className="grid gap-5 md:grid-cols-2">
+            <div key={effectiveStep} className="animate-in fade-in-0 slide-in-from-bottom-3 duration-300 space-y-4">
+
+              {effectiveStep === 0 ? (
+                <>
                   <Field label="Care type">
                     <Select
                       aria-invalid={fieldErrors.careType ? "true" : "false"}
@@ -622,202 +612,160 @@ export function RequestPageView() {
                       value={form.careType}
                       onChange={(event) => updateField("careType", event.target.value)}
                     >
-                      <option value="" disabled>
-                        Select the requested care type
-                      </option>
+                      <option value="" disabled>Select care type</option>
                       {careTypeOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
+                        <option key={option} value={option}>{option}</option>
                       ))}
                     </Select>
                     {fieldErrors.careType ? <FieldError message={fieldErrors.careType} /> : null}
                   </Field>
-                </div>
 
-                <Field label="Patient condition details">
-                  <Textarea
-                    aria-invalid={fieldErrors.condition ? "true" : "false"}
-                    className={cn(
-                      "min-h-32 rounded-[1rem] bg-background px-3 py-3",
-                      fieldErrors.condition && "border-destructive ring-3 ring-destructive/20",
-                    )}
-                    placeholder="Condition details"
-                    value={form.condition}
-                    onChange={(event) => updateField("condition", event.target.value)}
-                  />
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-muted-foreground">Optional</span>
-                    <span className="text-xs text-muted-foreground">{form.condition.length}/1000</span>
-                  </div>
-                  {fieldErrors.condition ? <FieldError message={fieldErrors.condition} /> : null}
-                </Field>
-
-                <Field label="Add recovery images">
-                  <div className="space-y-3 rounded-[1.4rem] border border-dashed border-primary/24 bg-[linear-gradient(180deg,#fcfbff_0%,#f7f2ff_100%)] p-4">
-                    <Input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="h-11 rounded-[1rem] bg-white px-3"
-                      onChange={handleImageSelection}
+                  <Field label="Condition details">
+                    <Textarea
+                      aria-invalid={fieldErrors.condition ? "true" : "false"}
+                      className={cn(
+                        "min-h-28 rounded-[1rem] bg-background px-3 py-3",
+                        fieldErrors.condition && "border-destructive ring-3 ring-destructive/20",
+                      )}
+                      placeholder="Describe the patient's condition (optional)"
+                      value={form.condition}
+                      onChange={(event) => updateField("condition", event.target.value)}
                     />
-                    <p className="text-sm leading-6 text-muted-foreground">
-                      Optional: upload up to 4 images such as wound area photos, prescriptions, or discharge papers. Each
-                      image must be 5 MB or smaller.
-                    </p>
-                    {attachedImages.length ? (
-                      <div className="flex flex-wrap gap-2">
-                        {attachedImages.map((file) => (
-                          <span
-                            key={`${file.name}-${file.size}`}
-                            className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#4e476e] shadow-[0_10px_24px_-18px_rgba(89,73,181,0.35)]"
-                          >
-                            {file.name}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                    {fieldErrors.images ? <FieldError message={fieldErrors.images} /> : null}
-                  </div>
-                </Field>
+                    <div className="flex justify-between">
+                      <span className="text-xs text-muted-foreground">Optional</span>
+                      <span className="text-xs text-muted-foreground">{form.condition.length}/1000</span>
+                    </div>
+                    {fieldErrors.condition ? <FieldError message={fieldErrors.condition} /> : null}
+                  </Field>
 
-              </div>
-            ) : null}
+                  <Field label="Recovery images">
+                    <div className="rounded-[1.2rem] border border-dashed border-primary/24 bg-secondary/40 p-4">
+                      <Input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="h-11 rounded-[1rem] bg-white px-3"
+                        onChange={handleImageSelection}
+                      />
+                      <p className="mt-2 text-xs text-muted-foreground">Optional · up to 4 images, 5 MB each</p>
+                      {attachedImages.length ? (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {attachedImages.map((file) => (
+                            <span
+                              key={`${file.name}-${file.size}`}
+                              className="rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#4e476e]"
+                            >
+                              {file.name}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                      {fieldErrors.images ? <FieldError message={fieldErrors.images} /> : null}
+                    </div>
+                  </Field>
+                </>
+              ) : null}
 
-            {effectiveStep === 1 ? (
-              <div className="grid gap-5 md:grid-cols-2">
-                <Field label="Patient location">
-                  <Input
-                    aria-invalid={fieldErrors.location ? "true" : "false"}
-                    className="h-11 rounded-[1rem] bg-background px-3"
-                    placeholder="Patient location"
-                    value={form.location}
-                    onChange={(event) => updateField("location", event.target.value)}
-                  />
-                  {fieldErrors.location ? <FieldError message={fieldErrors.location} /> : null}
-                </Field>
-                <Field label="Preferred visit window">
-                  <Input
-                    aria-invalid={fieldErrors.visitWindow ? "true" : "false"}
-                    className="h-11 rounded-[1rem] bg-background px-3"
-                    placeholder="Preferred visit window"
-                    value={form.visitWindow}
-                    onChange={(event) => updateField("visitWindow", event.target.value)}
-                  />
-                  {fieldErrors.visitWindow ? <FieldError message={fieldErrors.visitWindow} /> : null}
-                </Field>
-                <Field label="Expected duration">
-                  <Input
-                    aria-invalid={fieldErrors.duration ? "true" : "false"}
-                    className="h-11 rounded-[1rem] bg-background px-3"
-                    placeholder="Expected duration"
-                    value={form.duration}
-                    onChange={(event) => updateField("duration", event.target.value)}
-                  />
-                  {fieldErrors.duration ? <FieldError message={fieldErrors.duration} /> : null}
-                </Field>
-                <Field label="Budget offer">
-                  <Input
-                    aria-invalid={fieldErrors.budget ? "true" : "false"}
-                    className="h-11 rounded-[1rem] bg-background px-3"
-                    placeholder="Budget offer"
-                    value={form.budget}
-                    onChange={(event) => updateField("budget", event.target.value)}
-                  />
-                  {fieldErrors.budget ? <FieldError message={fieldErrors.budget} /> : null}
-                </Field>
-              </div>
-            ) : null}
-
-            {effectiveStep === 2 ? (
-              <div className="space-y-5">
-                {hasOngoingRequest ? (
-                  <div className="rounded-[1.4rem] border border-primary/18 bg-[linear-gradient(180deg,#fcfbff_0%,#f4efff_100%)] p-5 shadow-[0_18px_38px_-28px_rgba(89,73,181,0.38)]">
-                    <p className="text-lg font-semibold text-[#342d55]">Current request status</p>
-                    <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                      {activeRequest?.note ||
-                        "Your current request is active. Status changes from admin and the care team will update this process automatically."}
-                    </p>
-                  </div>
-                ) : null}
-
-                {submitError ? <FieldError message={submitError} /> : null}
-
-                <Field label="Notes for the care team">
-                  <Textarea
-                    aria-invalid={fieldErrors.note ? "true" : "false"}
-                    className={cn(
-                      "min-h-24 rounded-[1rem] bg-background px-3 py-3",
-                      fieldErrors.note && "border-destructive ring-3 ring-destructive/20",
-                    )}
-                    placeholder="Additional notes"
-                    value={form.note}
-                    onChange={(event) => updateField("note", event.target.value)}
-                    disabled={hasOngoingRequest}
-                  />
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-muted-foreground">Optional</span>
-                    <span className="text-xs text-muted-foreground">{form.note.length}/600</span>
-                  </div>
-                  {fieldErrors.note ? <FieldError message={fieldErrors.note} /> : null}
-                </Field>
-
-                <div className="rounded-[1.5rem] bg-[linear-gradient(180deg,#fcfbff_0%,#f6f1ff_100%)] p-5 shadow-[0_18px_38px_-28px_rgba(89,73,181,0.38)]">
-                  <p className="text-lg font-semibold text-[#342d55]">Request summary</p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <InfoTile icon={ClipboardPlus} label="Care type" value={activeRequest?.careType || form.careType || "Not provided"} />
-                    <InfoTile icon={MapPin} label="Location" value={activeRequest?.location || form.location || "Not provided"} />
-                    <InfoTile icon={CalendarClock} label="Visit window" value={activeRequest?.visitWindow || form.visitWindow || "Not provided"} />
-                    <InfoTile icon={Clock3} label="Duration" value={activeRequest?.duration || form.duration || "Not provided"} />
-                    <InfoTile icon={WalletCards} label="Budget offer" value={activeRequest?.budget || form.budget || "Not provided"} />
-                  </div>
-                  <div className="mt-4 rounded-[1.2rem] bg-white p-4">
-                    <p className="text-sm font-semibold text-[#342d55]">Condition summary</p>
-                    <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                      {activeRequest?.condition || form.condition || "No condition details were added."}
-                    </p>
-                  </div>
-                  <div className="mt-4 rounded-[1.2rem] bg-white p-4">
-                    <p className="text-sm font-semibold text-[#342d55]">Attached images</p>
-                    {attachedImages.length ? (
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {attachedImages.map((file) => (
-                          <span
-                            key={`${file.name}-${file.size}`}
-                            className="rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-[#4e476e]"
-                          >
-                            {file.name}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="mt-2 text-sm leading-7 text-muted-foreground">No images were added.</p>
-                    )}
-                  </div>
-                  <div className="mt-4 rounded-[1.2rem] bg-white p-4">
-                    <p className="text-sm font-semibold text-[#342d55]">Additional notes</p>
-                    <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                      {activeRequest?.note || form.note || "No additional notes were added for the care team."}
-                    </p>
-                  </div>
-                  <div className="mt-4 rounded-[1.2rem] bg-white p-4">
-                    <p className="text-sm font-semibold text-[#342d55]">Admin assignment</p>
-                    <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                      Once you submit, admin will review the case, finalize the visit amount, and assign one doctor plus
-                      one helper.
-                    </p>
-                  </div>
+              {effectiveStep === 1 ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Patient location">
+                    <Input
+                      aria-invalid={fieldErrors.location ? "true" : "false"}
+                      className="h-11 rounded-[1rem] bg-background px-3"
+                      placeholder="Full home address"
+                      value={form.location}
+                      onChange={(event) => updateField("location", event.target.value)}
+                    />
+                    {fieldErrors.location ? <FieldError message={fieldErrors.location} /> : null}
+                  </Field>
+                  <Field label="Preferred visit window">
+                    <Input
+                      aria-invalid={fieldErrors.visitWindow ? "true" : "false"}
+                      className="h-11 rounded-[1rem] bg-background px-3"
+                      placeholder="e.g. Apr 20, 10:00 AM"
+                      value={form.visitWindow}
+                      onChange={(event) => updateField("visitWindow", event.target.value)}
+                    />
+                    {fieldErrors.visitWindow ? <FieldError message={fieldErrors.visitWindow} /> : null}
+                  </Field>
+                  <Field label="Expected duration">
+                    <Input
+                      aria-invalid={fieldErrors.duration ? "true" : "false"}
+                      className="h-11 rounded-[1rem] bg-background px-3"
+                      placeholder="e.g. 2 hours"
+                      value={form.duration}
+                      onChange={(event) => updateField("duration", event.target.value)}
+                    />
+                    {fieldErrors.duration ? <FieldError message={fieldErrors.duration} /> : null}
+                  </Field>
+                  <Field label="Budget offer">
+                    <Input
+                      aria-invalid={fieldErrors.budget ? "true" : "false"}
+                      className="h-11 rounded-[1rem] bg-background px-3"
+                      placeholder="e.g. 3000"
+                      value={form.budget}
+                      onChange={(event) => updateField("budget", event.target.value)}
+                    />
+                    {fieldErrors.budget ? <FieldError message={fieldErrors.budget} /> : null}
+                  </Field>
                 </div>
-              </div>
-            ) : null}
+              ) : null}
 
-            <div className="flex flex-col gap-3 sm:flex-row">
+              {effectiveStep === 2 ? (
+                <>
+
+                  {submitError ? <FieldError message={submitError} /> : null}
+
+                  <div className="overflow-hidden rounded-[1.2rem] border border-border">
+                    {([
+                      { label: "Care type", value: activeRequest?.careType || form.careType },
+                      { label: "Location", value: activeRequest?.location || form.location },
+                      { label: "Visit window", value: activeRequest?.visitWindow || form.visitWindow },
+                      { label: "Duration", value: activeRequest?.duration || form.duration },
+                      { label: "Budget offer", value: activeRequest?.budget || form.budget },
+                    ] as { label: string; value: string }[]).map(({ label, value }, i) => (
+                      <div key={label} className={cn("flex items-center justify-between px-4 py-3", i > 0 && "border-t border-border")}>
+                        <span className="text-sm text-muted-foreground">{label}</span>
+                        <span className="text-sm font-semibold">{value || "—"}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {(form.condition || activeRequest?.condition) && (
+                    <div className="rounded-[1.2rem] border border-border px-4 py-3">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Condition</p>
+                      <p className="mt-1 text-sm text-foreground">{activeRequest?.condition || form.condition}</p>
+                    </div>
+                  )}
+
+                  <Field label="Notes for care team">
+                    <Textarea
+                      aria-invalid={fieldErrors.note ? "true" : "false"}
+                      className={cn(
+                        "min-h-20 rounded-[1rem] bg-background px-3 py-3",
+                        fieldErrors.note && "border-destructive ring-3 ring-destructive/20",
+                      )}
+                      placeholder="Any additional notes (optional)"
+                      value={form.note}
+                      onChange={(event) => updateField("note", event.target.value)}
+                      disabled={hasOngoingRequest}
+                    />
+                    <div className="flex justify-between">
+                      <span className="text-xs text-muted-foreground">Optional</span>
+                      <span className="text-xs text-muted-foreground">{form.note.length}/600</span>
+                    </div>
+                    {fieldErrors.note ? <FieldError message={fieldErrors.note} /> : null}
+                  </Field>
+                </>
+              ) : null}
+            </div>
+
+            <div className="flex gap-3 pt-1">
               {effectiveStep > 0 ? (
                 <Button
                   type="button"
                   variant="secondary"
-                  className="h-12 rounded-[1rem] bg-secondary px-5 text-sm font-semibold text-foreground shadow-none hover:bg-secondary/80"
+                  className="h-12 rounded-[1rem] px-6 text-sm font-semibold text-foreground shadow-none hover:bg-secondary/80"
                   onClick={goBack}
                   disabled={hasOngoingRequest}
                 >
@@ -825,16 +773,12 @@ export function RequestPageView() {
                 </Button>
               ) : null}
               {effectiveStep < requestSteps.length - 1 ? (
-                <Button
-                  className="h-12 rounded-[1rem] px-5 text-sm font-semibold"
-                  type="button"
-                  onClick={goNext}
-                >
-                  Next step
+                <Button className="h-12 flex-1 rounded-[1rem] text-sm font-semibold" type="button" onClick={goNext}>
+                  Continue
                 </Button>
               ) : (
                 <Button
-                  className="h-12 rounded-[1rem] px-5 text-sm font-semibold"
+                  className="h-12 flex-1 rounded-[1rem] text-sm font-semibold"
                   type="submit"
                   disabled={isSubmitting || hasOngoingRequest}
                 >
@@ -842,8 +786,8 @@ export function RequestPageView() {
                     ? "Submitting..."
                     : hasOngoingRequest
                       ? activeRequest?.status === "submitted"
-                        ? "Waiting for admin approval"
-                        : "Current request in progress"
+                        ? "Waiting for approval"
+                        : "Request in progress"
                       : "Submit care request"}
                 </Button>
               )}
@@ -851,42 +795,19 @@ export function RequestPageView() {
           </form>
         </CardContent>
       </Card>
-
-      <div className="space-y-6">
-        <Card className="rounded-[2rem] border-white/70 bg-[linear-gradient(160deg,#7b67ed_0%,#6d58e4_52%,#5d48d3_100%)] py-0 text-white shadow-[0_30px_80px_-36px_rgba(89,73,181,0.92)]">
-          <CardContent className="px-6 py-6">
-            <Badge className="bg-white/18 text-white hover:bg-white/18">Admin-led assignment</Badge>
-            <p className="mt-4 text-2xl font-semibold">The care team is assigned after review.</p>
-            <p className="mt-4 text-sm leading-7 text-white/78">
-              Patients only need to submit the recovery request. Admin checks the case details, approves pricing, and
-              then assigns the most suitable doctor together with one helper.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-[1.8rem] border-white/70 bg-white/92 shadow-[0_24px_80px_-52px_rgba(89,73,181,0.55)]">
-          <CardHeader className="px-6 pt-6">
-            <CardTitle className="text-2xl font-semibold">What happens next</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 px-6 pb-6">
-            <ProcessStep number="01" title="Admin review" description="Operations checks care type, budget, and case note." />
-            <ProcessStep number="02" title="Price approval" description="The final visit price is confirmed before assignment." />
-            <ProcessStep
-              number="03"
-              title="Doctor + helper assigned"
-              description="Your tracking page activates as soon as the team accepts."
-            />
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }
 
 export function TrackingPageView() {
-  const { activeRequest, doctors, refreshCareRequests } = usePatientPortal();
+  const { activeRequest, visits, doctors, refreshCareRequests } = usePatientPortal();
 
   if (!activeRequest) {
+    const completedVisit = visits.find((v) => v.status === "Completed");
+    if (completedVisit) {
+      const completedDoctor = doctors.find((item) => item.id === completedVisit.doctorId) ?? doctors[0];
+      return <CompletedVisitView visit={completedVisit} doctor={completedDoctor} />;
+    }
     return (
       <Card className="rounded-[2rem] border-white/70 bg-white/92 shadow-[0_28px_90px_-52px_rgba(89,73,181,0.55)]">
         <CardContent className="px-6 py-10">
@@ -910,144 +831,147 @@ export function TrackingPageView() {
     activeRequest.status === "on_the_way" || activeRequest.status === "arrived" || activeRequest.status === "in_service";
   const liveLabel =
     isLiveMovement ? "Live" : isPreDispatch ? "Review" : "Standby";
-  const journeySummary = getTrackingSummary(activeRequest.status, doctorName, activeRequest.helperName);
+
+  const progressPct = Math.round(((completedSteps + 1) / statusOrder.length) * 100);
 
   return (
-    <div className="space-y-6">
-      <Card className="overflow-hidden rounded-[2rem] border-[rgba(203,190,244,0.75)] bg-[linear-gradient(180deg,#f7f2ff_0%,#efe8ff_100%)] py-0 text-[#433a63] shadow-[0_30px_80px_-48px_rgba(124,104,198,0.4)]">
+    <div className="space-y-4">
+      {/* Hero card: header + map + progress strip */}
+      <Card className="overflow-hidden rounded-[2rem] border-border/60 bg-white py-0 shadow-[0_24px_80px_-40px_rgba(89,73,181,0.30)]">
         <CardContent className="p-0">
-          <div className="border-b border-[rgba(203,190,244,0.6)] px-6 py-6 sm:px-7">
-            <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-              <div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Badge className="border border-primary/10 bg-white/80 text-primary shadow-none hover:bg-white/80">Live tracking</Badge>
-                  <span
-                    className={cn(
-                      "rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset",
-                      isLiveMovement
-                        ? "bg-emerald-100 text-emerald-700 ring-emerald-200"
-                        : "bg-white/80 text-[#655b86] ring-[rgba(161,145,214,0.28)]",
-                    )}
-                  >
+          {/* Header */}
+          <div className="px-5 py-5 sm:px-6 sm:py-6">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="relative flex size-2 shrink-0">
+                    <span className={cn("absolute inline-flex h-full w-full animate-ping rounded-full opacity-70", isLiveMovement ? "bg-emerald-400" : "bg-primary/50")} />
+                    <span className={cn("relative inline-flex size-2 rounded-full", isLiveMovement ? "bg-emerald-500" : "bg-primary")} />
+                  </span>
+                  <span className={cn("text-[0.7rem] font-bold uppercase tracking-[0.2em]", isLiveMovement ? "text-emerald-600" : "text-primary/70")}>
                     {liveLabel}
                   </span>
                 </div>
-                <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-[2.35rem]">{statusLabels[activeRequest.status]}</h2>
-                <p className="mt-2 text-sm text-[#6c628b]">{journeySummary}</p>
+                <h2 className="mt-2 text-2xl font-semibold text-[#342d55] sm:text-[1.85rem]">
+                  {statusLabels[activeRequest.status]}
+                </h2>
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
+                  <span className="flex items-center gap-1.5">
+                    <Clock3 className="size-3.5 text-primary/50" />
+                    {isPreDispatch ? "ETA pending" : `${activeRequest.etaMinutes} min`}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <WalletCards className="size-3.5 text-primary/50" />
+                    {activeRequest.budget}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <CalendarClock className="size-3.5 text-primary/50" />
+                    {activeRequest.visitWindow || "Window pending"}
+                  </span>
+                </div>
               </div>
-
-              <div className="grid gap-3 sm:grid-cols-3 xl:min-w-[520px]">
-                <TrackingMetricCard
-                  label="ETA"
-                  icon={Clock3}
-                  value={activeRequest.status === "submitted" || activeRequest.status === "approved" ? "Pending" : `${activeRequest.etaMinutes} min`}
-                />
-                <TrackingMetricCard label="Budget" icon={WalletCards} value={activeRequest.budget} />
-                <TrackingMetricCard label="Window" icon={CalendarClock} value={activeRequest.visitWindow || "Pending"} compact />
-              </div>
+              <button
+                onClick={() => void refreshCareRequests()}
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/8 text-primary transition-colors hover:bg-primary/15 active:scale-95"
+                aria-label="Refresh status"
+              >
+                <RefreshCw className="size-4" />
+              </button>
             </div>
           </div>
 
-          <div className="relative min-h-[560px] overflow-hidden">
+          {/* Map */}
+          <div className="relative h-[400px] sm:h-[460px]">
             <iframe
               title="Live tracking map"
               src={googleMapSrc}
-              className="absolute inset-0 z-0 h-full w-full border-0"
+              className="absolute inset-0 h-full w-full border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
             />
-            <div className="pointer-events-none absolute inset-0 z-10 bg-[linear-gradient(180deg,rgba(247,242,255,0.08)_0%,rgba(247,242,255,0)_40%,rgba(91,78,148,0.18)_100%)]" />
-            <div className="absolute left-5 right-5 top-5 z-20 rounded-[1.4rem] border border-white/85 bg-white/84 px-4 py-3 shadow-[0_18px_44px_-28px_rgba(74,61,130,0.32)] backdrop-blur-xl sm:left-6 sm:right-auto sm:min-w-[320px]">
-              <p className="text-[0.72rem] font-semibold uppercase tracking-[0.24em] text-primary/50">Destination</p>
-              <div className="mt-2 flex items-center justify-between gap-3">
-                <p className="text-sm font-medium text-[#433a63]">{activeRequest.location}</p>
-                <div className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{liveLabel}</div>
-              </div>
+          </div>
+
+          {/* Progress strip */}
+          <div className="border-t border-border/50 px-5 py-4 sm:px-6">
+            <div className="flex items-center gap-1">
+              {statusOrder.map((step, index) => {
+                const done = index <= completedSteps;
+                const current = step === activeRequest.status;
+                return (
+                  <div
+                    key={step}
+                    className={cn(
+                      "h-1.5 flex-1 rounded-full transition-all duration-500",
+                      current ? "bg-primary" : done ? "bg-primary/35" : "bg-border",
+                    )}
+                  />
+                );
+              })}
             </div>
-            <div className="absolute bottom-5 left-5 right-5 z-20 rounded-[1.6rem] border border-white/85 bg-white/92 p-4 text-[#3f395b] shadow-[0_22px_50px_-26px_rgba(26,19,58,0.28)] backdrop-blur sm:bottom-6 sm:left-6 sm:right-6">
-              <div className="grid gap-3 md:grid-cols-[1.3fr_0.7fr_0.7fr]">
-                <MapSignalCard title="Current stop" value={activeRequest.location} />
-                <MapSignalCard title="Map" value={isLiveMovement ? "Live route" : "Standby"} />
-                <MapSignalCard title="Team" value={isPreDispatch ? "Pending" : "Active"} />
-              </div>
+            <div className="mt-2 flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">{statusLabels[statusOrder[0]]}</p>
+              <p className="text-xs font-semibold text-primary">{progressPct}%</p>
+              <p className="text-xs text-muted-foreground">{statusLabels[statusOrder[statusOrder.length - 1]]}</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
-        <Card className="rounded-[1.8rem] border-white/70 bg-white/92 shadow-[0_24px_80px_-52px_rgba(89,73,181,0.55)]">
-          <CardHeader className="px-6 pt-6">
-            <CardTitle className="text-2xl font-semibold">Step process</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4 px-6 pb-6">
-            {statusOrder.map((step, index) => {
-              const done = index <= completedSteps;
-              const current = step === activeRequest.status;
-              return (
-                <div key={step} className="flex gap-4">
-                  <div className="flex flex-col items-center">
-                    <div
-                      className={cn(
-                        "flex size-10 items-center justify-center rounded-full border text-sm font-semibold",
-                        done ? "border-primary bg-primary text-white" : "border-border bg-secondary text-muted-foreground",
+      {/* Bottom row: timeline + care team */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card className="rounded-[1.8rem] border-border/60 bg-white shadow-[0_16px_60px_-36px_rgba(89,73,181,0.35)]">
+          <CardContent className="px-5 py-5 sm:px-6 sm:py-6">
+            <div className="space-y-0">
+              {statusOrder.map((step, index) => {
+                const done = index <= completedSteps;
+                const current = step === activeRequest.status;
+                const isLast = index === statusOrder.length - 1;
+                return (
+                  <div key={step} className="flex items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <div className={cn(
+                        "relative flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition-all duration-300",
+                        done ? "bg-primary text-white" : "bg-secondary text-muted-foreground",
+                      )}>
+                        {current && (
+                          <span className="absolute inset-0 animate-ping rounded-full bg-primary/25" />
+                        )}
+                        {done ? <CheckCheck className="size-3.5" /> : index + 1}
+                      </div>
+                      {!isLast && (
+                        <div className={cn("my-1 h-6 w-px transition-colors duration-500", done ? "bg-primary/30" : "bg-border")} />
                       )}
-                    >
-                      {done ? <CheckCheck className="size-4" /> : index + 1}
                     </div>
-                    {index < statusOrder.length - 1 ? (
-                      <div className={cn("mt-2 h-12 w-px", done ? "bg-primary/35" : "bg-border")} />
-                    ) : null}
+                    <p className={cn(
+                      "pt-1 text-sm font-medium leading-none",
+                      current ? "text-primary" : done ? "text-foreground" : "text-muted-foreground/70",
+                    )}>
+                      {statusLabels[step]}
+                    </p>
                   </div>
-                  <div className="pt-1">
-                    <p className={cn("font-semibold", current ? "text-primary" : "text-foreground")}>{statusLabels[step]}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{stepDescription(step, doctorName, activeRequest.helperName)}</p>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </CardContent>
         </Card>
 
-        <div className="space-y-6">
-          <Card className="rounded-[1.8rem] border-white/70 bg-white/92 shadow-[0_24px_80px_-52px_rgba(89,73,181,0.55)]">
-            <CardHeader className="px-6 pt-6">
-              <CardTitle className="text-2xl font-semibold">Care team</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4 px-6 pb-6">
-              <TrackingMemberCard
-                label="Doctor"
-                value={doctorName}
-                waiting={doctorName.toLowerCase().includes("awaiting")}
-                icon={Stethoscope}
-              />
-              <TrackingMemberCard
-                label="Helper"
-                value={activeRequest.helperName}
-                waiting={activeRequest.helperName.toLowerCase().includes("awaiting")}
-                icon={Activity}
-              />
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-[1.8rem] border-white/70 bg-white/92 shadow-[0_24px_80px_-52px_rgba(89,73,181,0.55)]">
-            <CardContent className="space-y-4 px-6 py-6">
-              <div className="flex items-center gap-3">
-                <div className="flex size-12 items-center justify-center rounded-full bg-primary/12 text-primary">
-                  <Activity className="size-5" />
-                </div>
-                <div>
-                  <p className="font-semibold">Refresh live status</p>
-                  <p className="text-sm text-muted-foreground">Get the latest update.</p>
-                </div>
-              </div>
-              <Button className="h-12 w-full rounded-[1rem] text-sm font-semibold" onClick={() => void refreshCareRequests()}>
-                Refresh status
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+        <Card className="rounded-[1.8rem] border-border/60 bg-white shadow-[0_16px_60px_-36px_rgba(89,73,181,0.35)]">
+          <CardContent className="space-y-3 px-5 py-5 sm:px-6 sm:py-6">
+            <TrackingMemberCard
+              label="Doctor"
+              value={doctorName}
+              waiting={doctorName.toLowerCase().includes("awaiting")}
+              icon={Stethoscope}
+            />
+            <TrackingMemberCard
+              label="Helper"
+              value={activeRequest.helperName}
+              waiting={activeRequest.helperName.toLowerCase().includes("awaiting")}
+              icon={Activity}
+            />
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
@@ -1640,24 +1564,31 @@ function RequestFlowStep({
   return (
     <div
       className={cn(
-        "rounded-[1.4rem] border p-4 transition-all",
+        "rounded-[1.4rem] border p-4 transition-all duration-300",
         active
-          ? "border-primary bg-primary/8 shadow-[0_18px_40px_-28px_rgba(89,73,181,0.55)]"
+          ? "border-primary bg-[linear-gradient(135deg,rgba(123,103,237,0.18)_0%,rgba(93,72,211,0.10)_100%)] shadow-[0_22px_48px_-24px_rgba(89,73,181,0.70)] scale-[1.03]"
           : completed
-            ? "border-primary/18 bg-[linear-gradient(180deg,#fcfbff_0%,#f6f1ff_100%)]"
+            ? "border-primary/30 bg-[linear-gradient(180deg,#fcfbff_0%,#f0ebff_100%)]"
             : "border-white/70 bg-white",
       )}
     >
       <div className="flex items-center gap-3">
-        <div
-          className={cn(
-            "flex size-9 items-center justify-center rounded-full text-sm font-semibold",
-            active || completed ? "bg-primary text-white" : "bg-secondary text-muted-foreground",
+        <div className="relative flex-shrink-0">
+          {active && (
+            <span className="absolute inset-0 rounded-full animate-ping bg-primary/25" />
           )}
-        >
-          0{index + 1}
+          <div
+            className={cn(
+              "relative flex size-9 items-center justify-center rounded-full text-sm font-semibold transition-all duration-300",
+              active ? "bg-primary text-white ring-4 ring-primary/20" :
+              completed ? "bg-primary text-white" :
+              "bg-secondary text-muted-foreground",
+            )}
+          >
+            {completed ? <CheckCheck className="size-4" /> : `0${index + 1}`}
+          </div>
         </div>
-        <p className="font-semibold text-[#342d55]">{title}</p>
+        <p className={cn("font-semibold transition-colors duration-300", active ? "text-primary" : "text-[#342d55]")}>{title}</p>
       </div>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">{description}</p>
     </div>
@@ -1759,20 +1690,6 @@ function TrackingMemberCard({
   );
 }
 
-function MapSignalCard({
-  title,
-  value,
-}: {
-  title: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-[1.1rem] bg-secondary/80 p-3">
-      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-primary/60">{title}</p>
-      <p className="mt-1 text-sm font-medium leading-6 text-[#3f395b]">{value}</p>
-    </div>
-  );
-}
 
 function getTrackingSummary(status: CareStatus, doctorName: string, helperName: string) {
   if (status === "submitted") {
@@ -1857,5 +1774,161 @@ function StatusChip({ category }: { category: ScheduledVisit["status"] }) {
     >
       {category}
     </span>
+  );
+}
+
+function CompletedVisitView({ visit, doctor }: { visit: ScheduledVisit; doctor: DoctorProfile }) {
+  const doctorName = visit.doctorName || doctor.name;
+
+  return (
+    <div className="space-y-6 animate-in fade-in-0 duration-500">
+      <Card className="overflow-hidden rounded-[2rem] border-emerald-200/60 bg-[linear-gradient(160deg,#f0fdf4_0%,#dcfce7_50%,#f0fdf4_100%)] py-0 shadow-[0_30px_80px_-48px_rgba(16,185,129,0.35)]">
+        <CardContent className="px-6 py-10 text-center">
+          <div className="relative mx-auto w-fit">
+            <span className="absolute inset-0 rounded-full animate-ping bg-emerald-400/20" />
+            <div className="relative flex size-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+              <CheckCheck className="size-9" />
+            </div>
+          </div>
+          <h2 className="mt-6 text-3xl font-semibold text-emerald-900">Visit Completed!</h2>
+          <p className="mt-2 text-sm leading-6 text-emerald-700/80">
+            Your home care visit has been successfully completed. Thank you for using Medi Treat.
+          </p>
+          <div className="mx-auto mt-7 grid max-w-lg gap-3 sm:grid-cols-3">
+            <InfoTile icon={Stethoscope} label="Doctor" value={doctorName} />
+            <InfoTile icon={CalendarClock} label="Date" value={visit.dateLabel} />
+            <InfoTile icon={Clock3} label="Time" value={visit.timeLabel} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
+        <Card className="rounded-[1.9rem] border-white/70 bg-white/92 shadow-[0_24px_80px_-52px_rgba(89,73,181,0.55)]">
+          <CardHeader className="px-6 pt-6">
+            <CardTitle className="text-2xl font-semibold">Rate your experience</CardTitle>
+            <p className="text-sm text-muted-foreground">How was your visit with {doctorName}?</p>
+          </CardHeader>
+          <CardContent className="px-6 pb-6">
+            <FeedbackSection doctorName={doctorName} />
+          </CardContent>
+        </Card>
+
+        <div className="space-y-6">
+          <Card className="rounded-[1.9rem] border-white/70 bg-white/92 shadow-[0_24px_80px_-52px_rgba(89,73,181,0.55)]">
+            <CardHeader className="px-6 pt-6">
+              <CardTitle className="text-2xl font-semibold">What&apos;s next?</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 px-6 pb-6">
+              <ProcessStep number="01" title="Review your history" description="Find this and past visits in your request history." />
+              <ProcessStep number="02" title="Request again" description="Start a new care request whenever you need follow-up support." />
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-[1.9rem] border-white/70 bg-white/92 shadow-[0_24px_80px_-52px_rgba(89,73,181,0.55)]">
+            <CardContent className="space-y-3 px-6 py-6">
+              <Link
+                href="/schedule"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[1rem] bg-primary px-4 py-3 text-sm font-semibold text-white shadow-[0_22px_44px_-24px_rgba(89,73,181,0.82)]"
+              >
+                View request history
+                <MoveRight className="size-4" />
+              </Link>
+              <Link
+                href="/request"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[1rem] bg-secondary px-4 py-3 text-sm font-semibold text-foreground"
+              >
+                Start new request
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FeedbackSection({ doctorName }: { doctorName: string }) {
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [feedback, setFeedback] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  const ratingLabels = ["", "Poor", "Fair", "Good", "Very good", "Excellent!"];
+  const activeRating = hoverRating || rating;
+
+  if (submitted) {
+    return (
+      <div className="animate-in fade-in-0 zoom-in-95 duration-300 py-6 text-center">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+          <CheckCheck className="size-7" />
+        </div>
+        <h3 className="mt-4 text-xl font-semibold">Thank you for your feedback!</h3>
+        <p className="mt-2 text-sm text-muted-foreground">Your review helps us improve home care quality.</p>
+        <div className="mt-5 flex justify-center gap-1.5">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <Star
+              key={star}
+              className={cn(
+                "size-7",
+                star <= rating ? "fill-amber-400 text-amber-400" : "fill-muted/20 text-muted-foreground/20",
+              )}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm font-semibold">Your rating</p>
+        <div className="mt-3 flex items-center gap-1.5">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              onMouseEnter={() => setHoverRating(star)}
+              onMouseLeave={() => setHoverRating(0)}
+              onClick={() => setRating(star)}
+              className="transition-transform duration-150 hover:scale-110 active:scale-95"
+            >
+              <Star
+                className={cn(
+                  "size-9 transition-colors duration-150",
+                  activeRating >= star ? "fill-amber-400 text-amber-400" : "fill-muted/30 text-muted-foreground/30",
+                )}
+              />
+            </button>
+          ))}
+          {activeRating > 0 && (
+            <span className="animate-in fade-in-0 duration-150 ml-2 text-sm font-semibold text-amber-600">
+              {ratingLabels[activeRating]}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <Field label="Share your experience">
+        <Textarea
+          className="min-h-28 rounded-[1rem] bg-background px-3 py-3"
+          placeholder={`How was your visit with ${doctorName}? Tell us about the care quality and anything that stood out...`}
+          value={feedback}
+          onChange={(event) => setFeedback(event.target.value)}
+        />
+        <div className="flex justify-between">
+          <span className="text-xs text-muted-foreground">Optional</span>
+          <span className="text-xs text-muted-foreground">{feedback.length}/600</span>
+        </div>
+      </Field>
+
+      <Button
+        className="h-12 w-full rounded-[1rem] text-sm font-semibold"
+        disabled={rating === 0}
+        onClick={() => setSubmitted(true)}
+      >
+        {rating === 0 ? "Select a rating to continue" : "Submit feedback"}
+      </Button>
+    </div>
   );
 }

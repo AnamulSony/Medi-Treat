@@ -72,8 +72,12 @@ export function AccountMenu({
         {!compact ? (
           <>
             <div className="hidden leading-tight sm:block">
-              <p className={cn("font-semibold", isWebsite ? "text-primary" : "text-foreground")}>{fullName}</p>
-              <p className={cn("text-xs", isWebsite ? "text-primary/75" : "text-muted-foreground")}>{phone}</p>
+              <p className={cn("font-semibold", isWebsite ? "text-primary" : "text-foreground")}>
+                {fullName}
+              </p>
+              <p className={cn("text-xs", isWebsite ? "text-primary/75" : "text-muted-foreground")}>
+                {phone}
+              </p>
             </div>
             <ChevronDown
               className={cn(
@@ -131,12 +135,12 @@ export function AccountMenu({
                 setOpen(false);
                 onLogout();
               }}
-              className="flex w-full items-center gap-3 rounded-[1rem] px-3 py-3 text-sm font-medium text-[#342d55] transition hover:bg-primary/6"
+              className="flex w-full items-center gap-3 rounded-[1rem] px-3 py-3 text-left text-sm font-medium text-[#342d55] transition hover:bg-primary/6"
             >
-              <div className="flex size-9 items-center justify-center rounded-full bg-rose-100 text-rose-500">
+              <div className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <LogOut className="size-4" />
               </div>
-              Logout
+              Log out
             </button>
           </div>
         </div>
@@ -145,10 +149,14 @@ export function AccountMenu({
   );
 }
 
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .filter(Boolean)
+function getInitials(fullName: string) {
+  const trimmed = fullName.trim();
+  if (!trimmed) {
+    return "MT";
+  }
+
+  return trimmed
+    .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? "")
     .join("");

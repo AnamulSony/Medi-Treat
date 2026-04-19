@@ -13,16 +13,19 @@ from app.schemas.assignment import AssignmentCreate, AssignmentResponse
 from app.schemas.assignment import AssignmentAdminUpdateRequest
 from app.schemas.auth import AuthUserResponse
 from app.schemas.care_request import CareRequestDetailResponse
+from app.schemas.homepage import HomepageMediaResponse, HomepageMediaUpdateRequest
 from app.services.admin_account_service import AdminAccountService
 from app.services.admin_review_service import AdminReviewService
 from app.services.assignment_service import AssignmentService
 from app.services.care_request_service import CareRequestService
+from app.services.homepage_service import HomepageService
 
 router = APIRouter()
 service = AdminReviewService()
 assignment_service = AssignmentService()
 account_service = AdminAccountService()
 care_request_service = CareRequestService()
+homepage_service = HomepageService()
 
 
 @router.get("/review-queue", response_model=list[ReviewQueueItem])
@@ -81,3 +84,13 @@ async def update_care_request(
 @router.delete("/care-requests/{care_request_id}", status_code=204)
 async def delete_care_request(care_request_id: str) -> None:
     await care_request_service.delete_request(care_request_id)
+
+
+@router.get("/homepage-media", response_model=HomepageMediaResponse)
+async def get_homepage_media() -> HomepageMediaResponse:
+    return await homepage_service.get_homepage_media()
+
+
+@router.patch("/homepage-media", response_model=HomepageMediaResponse)
+async def update_homepage_media(payload: HomepageMediaUpdateRequest) -> HomepageMediaResponse:
+    return await homepage_service.update_homepage_media(payload)

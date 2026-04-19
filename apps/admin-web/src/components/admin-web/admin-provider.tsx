@@ -6,6 +6,9 @@ import {
   apiRequest,
   type ApiAuthUser,
   type ApiCareRequest,
+  type ApiHomepageMedia,
+  type ApiHomepageHeroMediaItem,
+  type ApiHomepageImageSlot,
   type ApiProvider,
   type ApiTokenResponse,
 } from "@/lib/api";
@@ -46,11 +49,22 @@ export type AdminRequest = {
   conditionNote: string;
 };
 
+export type AdminHomepageHeroMediaItem = ApiHomepageHeroMediaItem;
+export type AdminHomepageImageSlot = ApiHomepageImageSlot;
+
+export type AdminHomepageMedia = {
+  heroMedia: AdminHomepageHeroMediaItem[];
+  serviceImages: AdminHomepageImageSlot[];
+  trustImages: AdminHomepageImageSlot[];
+  updatedAt: string;
+};
+
 type AdminContextValue = {
   authUser: AdminUser | null;
   users: AdminUser[];
   providers: AdminProviderOption[];
   requests: AdminRequest[];
+  homepageMedia: AdminHomepageMedia | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
   signIn: (payload: { email: string; password: string }) => Promise<string | null>;
@@ -101,6 +115,11 @@ type AdminContextValue = {
     requestId: string,
     payload?: Partial<Pick<AdminRequest, "assignedDoctorId" | "assignedSupportId" | "adminNote">>,
   ) => Promise<string | null>;
+  saveHomepageMedia: (payload: {
+    heroMedia: AdminHomepageHeroMediaItem[];
+    serviceImages: AdminHomepageImageSlot[];
+    trustImages: AdminHomepageImageSlot[];
+  }) => Promise<string | null>;
   deleteRequest: (requestId: string) => Promise<string | null>;
   deleteUser: (userId: string) => Promise<string | null>;
   refreshData: () => Promise<void>;
@@ -184,6 +203,15 @@ function mapRequest(request: ApiCareRequest): AdminRequest {
   };
 }
 
+function mapHomepageMedia(media: ApiHomepageMedia): AdminHomepageMedia {
+  return {
+    heroMedia: media.hero_media,
+    serviceImages: media.service_images,
+    trustImages: media.trust_images,
+    updatedAt: media.updated_at,
+  };
+}
+
 function parseCurrencyInput(value: string) {
   const numeric = Number(value.replace(/[^\d.]/g, ""));
   return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
@@ -218,6 +246,7 @@ export function AdminProvider({
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [providers, setProviders] = useState<AdminProviderOption[]>([]);
   const [requests, setRequests] = useState<AdminRequest[]>([]);
+  const [homepageMedia, setHomepageMedia] = useState<AdminHomepageMedia | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
 
@@ -227,20 +256,23 @@ export function AdminProvider({
       setUsers([]);
       setProviders([]);
       setRequests([]);
+      setHomepageMedia(null);
       return;
     }
 
-    const [me, allUsers, allRequests, allProviders] = await Promise.all([
+    const [me, allUsers, allRequests, allProviders, media] = await Promise.all([
       apiRequest<ApiAuthUser>("/auth/me", { token: accessToken }),
       apiRequest<ApiAuthUser[]>("/admin/users", { token: accessToken }),
       apiRequest<ApiCareRequest[]>("/care-requests", { token: accessToken }),
       apiRequest<ApiProvider[]>("/providers", { token: accessToken }),
+      apiRequest<ApiHomepageMedia>("/admin/homepage-media", { token: accessToken }),
     ]);
 
     setAuthUser(mapUser(me));
     setUsers(allUsers.map(mapUser));
     setRequests(allRequests.map(mapRequest));
     setProviders(allProviders.map(mapProvider));
+    setHomepageMedia(mapHomepageMedia(media));
   }, [token]);
 
   useEffect(() => {
@@ -296,6 +328,7 @@ export function AdminProvider({
     setUsers([]);
     setProviders([]);
     setRequests([]);
+    setHomepageMedia(null);
   };
 
   const createAdmin = async ({ fullName, email, password }: { fullName: string; email: string; password: string }) => {
@@ -484,6 +517,29 @@ export function AdminProvider({
     }
   };
 
+  const saveHomepageMedia = async (payload: {
+    heroMedia: AdminHomepageHeroMediaItem[];
+    serviceImages: AdminHomepageImageSlot[];
+    trustImages: AdminHomepageImageSlot[];
+  }) => {
+    try {
+      const accessToken = token ?? getStoredToken();
+      const response = await apiRequest<ApiHomepageMedia>("/admin/homepage-media", {
+        method: "PATCH",
+        token: accessToken,
+        body: {
+          hero_media: payload.heroMedia,
+          service_images: payload.serviceImages,
+          trust_images: payload.trustImages,
+        },
+      });
+      setHomepageMedia(mapHomepageMedia(response));
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : "Unable to save homepage media";
+    }
+  };
+
   const deleteUser = async (userId: string) => {
     try {
       const accessToken = token ?? getStoredToken();
@@ -505,6 +561,7 @@ export function AdminProvider({
         users,
         providers,
         requests,
+        homepageMedia,
         isAuthenticated: Boolean(authUser),
         isInitializing,
         signIn,
@@ -515,6 +572,7 @@ export function AdminProvider({
         updateRequest,
         saveRequest,
         assignRequest,
+        saveHomepageMedia,
         deleteRequest,
         deleteUser,
         refreshData: async () => refreshData(),

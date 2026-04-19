@@ -1,11 +1,12 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { AllCommunityModule, ModuleRegistry, type ColDef } from "ag-grid-community";
 import dynamic from "next/dynamic";
 import {
   BadgeCheck,
   ClipboardList,
+  Images,
   LayoutDashboard,
   ShieldCheck,
   Stethoscope,
@@ -23,6 +24,9 @@ import { Textarea } from "@/components/ui/textarea";
 
 import {
   AdminProvider,
+  type AdminHomepageHeroMediaItem,
+  type AdminHomepageImageSlot,
+  type AdminHomepageMedia,
   type AdminProviderOption,
   type AdminRequest,
   type AdminRole,
@@ -45,7 +49,7 @@ const ClientAgGridReact = AgGridReact as React.ComponentType<{
   domLayout: "autoHeight";
 }>;
 
-type DashboardSection = "overview" | "requests" | "users" | "admins";
+type DashboardSection = "overview" | "requests" | "users" | "admins" | "homepage";
 
 export function AdminApp() {
   return (
@@ -173,6 +177,7 @@ function AdminDashboard() {
             <SidebarButton icon={ClipboardList} label="Requests" active={activeSection === "requests"} onClick={() => setActiveSection("requests")} />
             <SidebarButton icon={Users} label="Users" active={activeSection === "users"} onClick={() => setActiveSection("users")} />
             <SidebarButton icon={ShieldCheck} label="Admins" active={activeSection === "admins"} onClick={() => setActiveSection("admins")} />
+            <SidebarButton icon={Images} label="Homepage" active={activeSection === "homepage"} onClick={() => setActiveSection("homepage")} />
           </nav>
 
           <div className="mt-8 rounded-[1.5rem] bg-[linear-gradient(135deg,#f8f2ff_0%,#efe5ff_100%)] p-4">
@@ -202,6 +207,7 @@ function AdminDashboard() {
           {activeSection === "requests" ? <RequestsSection /> : null}
           {activeSection === "users" ? <UsersSection /> : null}
           {activeSection === "admins" ? <AdminsSection /> : null}
+          {activeSection === "homepage" ? <HomepageSection /> : null}
         </main>
       </div>
     </div>
@@ -530,6 +536,160 @@ function AdminsSection() {
   );
 }
 
+function HomepageSection() {
+  const { homepageMedia, saveHomepageMedia } = useAdminApp();
+  const [message, setMessage] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [form, setForm] = useState<AdminHomepageMedia | null>(homepageMedia);
+
+  useEffect(() => {
+    setForm(homepageMedia);
+  }, [homepageMedia]);
+
+  if (!form) {
+    return (
+      <GridPanel
+        badge="Homepage"
+        title="Homepage media"
+        description="Loading editable homepage images and video from the backend."
+        rowCount={0}
+      >
+        <p className="text-sm text-muted-foreground">Loading homepage media...</p>
+      </GridPanel>
+    );
+  }
+
+  const updateHeroMedia = (index: number, patch: Partial<AdminHomepageHeroMediaItem>) => {
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            heroMedia: current.heroMedia.map((item, itemIndex) =>
+              itemIndex === index ? { ...item, ...patch } : item,
+            ),
+          }
+        : current,
+    );
+  };
+
+  const updateImageSlot = (
+    section: "serviceImages" | "trustImages",
+    index: number,
+    src: string,
+  ) => {
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            [section]: current[section].map((item, itemIndex) =>
+              itemIndex === index ? { ...item, src } : item,
+            ),
+          }
+        : current,
+    );
+  };
+
+  const handleSave = async () => {
+    if (!form) {
+      return;
+    }
+
+    setIsSaving(true);
+    const error = await saveHomepageMedia({
+      heroMedia: form.heroMedia,
+      serviceImages: form.serviceImages,
+      trustImages: form.trustImages,
+    });
+    setMessage(error ?? "Homepage media updated.");
+    setIsSaving(false);
+  };
+
+  return (
+    <>
+      <GridPanel
+        badge="Homepage"
+        title="Homepage images and video"
+        description="Update the patient website hero media, service images, and trust section visuals."
+        rowCount={form.heroMedia.length + form.serviceImages.length + form.trustImages.length}
+      >
+        <div className="grid gap-8">
+          <div className="grid gap-4">
+            <h3 className="text-xl font-semibold text-[#342d55]">Hero media</h3>
+            {form.heroMedia.map((item, index) => (
+              <MediaCard key={`hero-${index}`} title={`Hero slot ${index + 1}`}>
+                <Field label="Type">
+                  <Select
+                    value={item.type}
+                    onChange={(event) =>
+                      updateHeroMedia(index, {
+                        type: event.target.value as "image" | "video",
+                        poster: event.target.value === "video" ? item.poster ?? "" : null,
+                      })
+                    }
+                  >
+                    <option value="video">Video</option>
+                    <option value="image">Image</option>
+                  </Select>
+                </Field>
+                <Field label={item.type === "video" ? "Video URL" : "Image URL"}>
+                  <Input value={item.src} onChange={(event) => updateHeroMedia(index, { src: event.target.value })} />
+                </Field>
+                {item.type === "video" ? (
+                  <Field label="Poster image URL">
+                    <Input
+                      value={item.poster ?? ""}
+                      onChange={(event) => updateHeroMedia(index, { poster: event.target.value })}
+                    />
+                  </Field>
+                ) : null}
+                <MediaPreview media={item} />
+              </MediaCard>
+            ))}
+          </div>
+
+          <div className="grid gap-4">
+            <h3 className="text-xl font-semibold text-[#342d55]">Service section images</h3>
+            {form.serviceImages.map((item, index) => (
+              <MediaCard key={item.id} title={formatSlotLabel(item.id)}>
+                <Field label="Image URL">
+                  <Input
+                    value={item.src}
+                    onChange={(event) => updateImageSlot("serviceImages", index, event.target.value)}
+                  />
+                </Field>
+                <MediaPreview media={{ type: "image", src: item.src, poster: null }} />
+              </MediaCard>
+            ))}
+          </div>
+
+          <div className="grid gap-4">
+            <h3 className="text-xl font-semibold text-[#342d55]">Trust section images</h3>
+            {form.trustImages.map((item, index) => (
+              <MediaCard key={item.id} title={formatSlotLabel(item.id)}>
+                <Field label="Image URL">
+                  <Input
+                    value={item.src}
+                    onChange={(event) => updateImageSlot("trustImages", index, event.target.value)}
+                  />
+                </Field>
+                <MediaPreview media={{ type: "image", src: item.src, poster: null }} />
+              </MediaCard>
+            ))}
+          </div>
+
+          <div className="flex justify-end">
+            <Button className="h-11 rounded-[1rem] px-5 text-sm font-semibold" onClick={() => void handleSave()} disabled={isSaving}>
+              {isSaving ? "Saving..." : "Save homepage media"}
+            </Button>
+          </div>
+        </div>
+      </GridPanel>
+
+      {message ? <FeedbackBar message={message} /> : null}
+    </>
+  );
+}
+
 function GridPanel({
   badge,
   title,
@@ -555,6 +715,21 @@ function GridPanel({
       </CardHeader>
       <CardContent className="px-6 pb-6">{children}</CardContent>
     </Card>
+  );
+}
+
+function MediaCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-[1.5rem] border border-[#ece3fb] bg-[#fcfbff] p-5">
+      <p className="text-lg font-semibold text-[#342d55]">{title}</p>
+      <div className="mt-4 grid gap-4">{children}</div>
+    </div>
   );
 }
 
@@ -901,4 +1076,37 @@ function FeatureCard({
       </div>
     </div>
   );
+}
+
+function MediaPreview({
+  media,
+}: {
+  media: AdminHomepageHeroMediaItem;
+}) {
+  if (!media.src.trim()) {
+    return (
+      <div className="rounded-[1rem] border border-dashed border-[#ded4f7] px-4 py-6 text-sm text-muted-foreground">
+        Add a media URL to preview it here.
+      </div>
+    );
+  }
+
+  return media.type === "video" ? (
+    <video
+      className="max-h-56 w-full rounded-[1rem] bg-black object-cover"
+      controls
+      muted
+      poster={media.poster ?? undefined}
+      src={media.src}
+    />
+  ) : (
+    <img src={media.src} alt="Homepage media preview" className="max-h-56 w-full rounded-[1rem] object-cover" />
+  );
+}
+
+function formatSlotLabel(value: string) {
+  return value
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 }

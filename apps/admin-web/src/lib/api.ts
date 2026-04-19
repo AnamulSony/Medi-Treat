@@ -1,7 +1,7 @@
 "use client";
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:8000/api/v1";
+  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "/backend";
 
 export type ApiAuthUser = {
   id: string;
@@ -49,6 +49,24 @@ export type ApiProvider = {
   role: "doctor" | "helper";
   verification_status: string;
   availability_status: string;
+};
+
+export type ApiHomepageHeroMediaItem = {
+  type: "image" | "video";
+  src: string;
+  poster: string | null;
+};
+
+export type ApiHomepageImageSlot = {
+  id: string;
+  src: string;
+};
+
+export type ApiHomepageMedia = {
+  hero_media: ApiHomepageHeroMediaItem[];
+  service_images: ApiHomepageImageSlot[];
+  trust_images: ApiHomepageImageSlot[];
+  updated_at: string;
 };
 
 type RequestOptions = {
