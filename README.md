@@ -67,13 +67,33 @@ The API container is already configured to use the Docker Mongo service with:
 MONGODB_URL=mongodb://mongo:27017
 ```
 
+## Web Run Notes
+
+Install dependencies once for each web app:
+
+```bash
+cd apps/admin-web && npm install
+cd ../patient-web && npm install
+```
+
+Or from the repository root you can use:
+
+```bash
+npm.cmd run dev:admin
+npm.cmd run dev:patient-web
+```
+
+Both apps proxy `/backend/*` to the local API by default, so with the FastAPI service running on `http://127.0.0.1:8000/api/v1` no extra web env setup is required for local development.
+
+If PowerShell blocks `npm` on this machine, use `npm.cmd` instead of `npm`.
+
 ## Admin Web Run Notes
 
 From `apps/admin-web`:
 
 ```bash
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
 Optional local env file:
@@ -83,6 +103,21 @@ cp .env.example .env.local
 ```
 
 Admin web runs on:
+
+```text
+http://localhost:3000
+```
+
+## Patient Web Run Notes
+
+From `apps/patient-web`:
+
+```bash
+npm.cmd install
+npm.cmd run dev
+```
+
+Patient web runs on:
 
 ```text
 http://localhost:3000
